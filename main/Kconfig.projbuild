@@ -19,4 +19,10 @@ menu "WiFi Camera Configuration"
         help
             Maximum number of times to retry WiFi connection before giving up.
 
+    config MDNS_HOSTNAME
+        string "mDNS Hostname"
+        default "esp32camera"
+        help
+            mDNS hostname, accessible as <hostname>.local on the same network.
+
 endmenu

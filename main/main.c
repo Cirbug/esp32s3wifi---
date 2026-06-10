@@ -21,14 +21,16 @@
 #include "driver/gpio.h"
 
 #include "esp_camera.h"
+#include "mdns.h"
 #include "camera_pinout.h"
 
 static const char *TAG = "wifi_camera";
 
 // ── WiFi 配置 ──
-#define WIFI_SSID      CONFIG_WIFI_SSID
-#define WIFI_PASSWORD  CONFIG_WIFI_PASSWORD
-#define WIFI_MAX_RETRY CONFIG_WIFI_MAXIMUM_RETRY
+#define WIFI_SSID       CONFIG_WIFI_SSID
+#define WIFI_PASSWORD   CONFIG_WIFI_PASSWORD
+#define WIFI_MAX_RETRY  CONFIG_WIFI_MAXIMUM_RETRY
+#define MDNS_HOSTNAME   CONFIG_MDNS_HOSTNAME
 
 static EventGroupHandle_t s_wifi_event_group;
 #define WIFI_CONNECTED_BIT BIT0
@@ -508,6 +510,18 @@ void app_main(void)
     if (init_wifi_sta() != ESP_OK) {
         ESP_LOGE(TAG, "WiFi connection failed");
         return;
+    }
+
+    // Start mDNS
+    ESP_LOGI(TAG, "Starting mDNS: %s.local ...", MDNS_HOSTNAME);
+    esp_err_t mdns_err = mdns_init();
+    if (mdns_err == ESP_OK) {
+        mdns_hostname_set(MDNS_HOSTNAME);
+        mdns_instance_name_set("ESP32-S3 WiFi Camera");
+        mdns_service_add(NULL, "_http", "_tcp", 80, NULL, 0);
+        ESP_LOGI(TAG, "mDNS started: http://%s.local", MDNS_HOSTNAME);
+    } else {
+        ESP_LOGW(TAG, "mDNS init failed: 0x%x", mdns_err);
     }
 
     // Start HTTP server
